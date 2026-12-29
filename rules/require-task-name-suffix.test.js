@@ -78,6 +78,41 @@ let INVALID_BABEL = [
   },
 ];
 
+let INVALID_NATIVE_CLASS_FIELDS = [
+  {
+    code: `export default class extends Component { loadSomething = task({ restartable: true }, async () => { }); }`,
+    errors: [{ message: 'Task names should end with `Task`' }],
+  },
+  {
+    code: `export default class extends Component { loadSomething = task(async () => { }); }`,
+    errors: [{ message: 'Task names should end with `Task`' }],
+  },
+  {
+    code: `export default class extends Component { loadSomething = task(function*() { }); }`,
+    errors: [{ message: 'Task names should end with `Task`' }],
+  },
+  {
+    code: `export default class extends Component { loadSomething = task(async function() { }).drop(); }`,
+    errors: [{ message: 'Task names should end with `Task`' }],
+  },
+  {
+    code: `export default Component.extend({ submit: task(async () => { }) });`,
+    errors: [{ message: 'Task names should end with `Task`' }],
+  },
+  {
+    code: `export default Component.extend({ submit: task({ drop: true }, function*() { }) });`,
+    errors: [{ message: 'Task names should end with `Task`' }],
+  },
+];
+
+let VALID_NATIVE_CLASS_FIELDS = [
+  `export default class extends Component { loadSomethingTask = task({ restartable: true }, async () => { }); }`,
+  `export default class extends Component { loadSomethingTask = task(async () => { }); }`,
+  `export default class extends Component { loadSomething = notATask({ restartable: true }, async () => { }); }`,
+  `export default class extends Component { loadSomething = task(someGenerator); }`,
+  `export default class extends Component { loadSomething = task({ restartable: true }); }`,
+];
+
 let ruleTester = new RuleTester({
   parserOptions: {
     ecmaVersion: 2018,
@@ -99,6 +134,6 @@ let babelRuleTester = new RuleTester({
 });
 
 babelRuleTester.run('require-task-name-suffix', rule, {
-  valid: [...VALID, ...VALID_BABEL],
-  invalid: [...INVALID, ...INVALID_BABEL],
+  valid: [...VALID, ...VALID_BABEL, ...VALID_NATIVE_CLASS_FIELDS],
+  invalid: [...INVALID, ...INVALID_BABEL, ...INVALID_NATIVE_CLASS_FIELDS],
 });

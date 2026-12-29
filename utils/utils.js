@@ -35,12 +35,37 @@ function findTaskCallExpression(node) {
 }
 
 function isTaskCallExpression(node) {
-  return (
-    node.type === 'CallExpression' &&
-    node.callee.type === 'Identifier' &&
-    node.callee.name === 'task' &&
+  if (
+    node.type !== 'CallExpression' ||
+    !node.callee ||
+    node.callee.type !== 'Identifier' ||
+    node.callee.name !== 'task'
+  ) {
+    return false;
+  }
+
+  // Classic syntax: task(function*() {}).
+  if (isTaskFunction(node.arguments[0])) {
+    return true;
+  }
+
+  // Modern syntax: task(async () => {}), or task({ restartable: true }, async () => {})
+  // and the generator equivalents with an options object.
+  return Boolean(
     node.arguments[0] &&
-    node.arguments[0].type === 'FunctionExpression' &&
-    node.arguments[0].generator
+      node.arguments[0].type === 'ObjectExpression' &&
+      isTaskFunction(node.arguments[1])
   );
+}
+
+function isTaskFunction(node) {
+  if (!node) {
+    return false;
+  }
+
+  if (node.type === 'FunctionExpression') {
+    return Boolean(node.generator || node.async);
+  }
+
+  return node.type === 'ArrowFunctionExpression' && Boolean(node.async);
 }

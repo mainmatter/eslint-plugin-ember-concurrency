@@ -32,23 +32,36 @@ module.exports = {
           });
         }
       },
-      ClassProperty(node) {
-        if (node.static || node.computed) return;
-
-        let { key, value, decorators } = node;
-        if (key.type !== 'Identifier' || key.name.endsWith('Task')) return;
-        if (value !== null) return;
-        if (!decorators) return;
-
-        for (let decorator of node.decorators) {
-          if (hasTaskCallExpression(decorator.expression)) {
-            context.report({
-              node: node.key,
-              message: 'Task names should end with `Task`',
-            });
-          }
-        }
-      },
+      ClassProperty: checkClassField,
+      PropertyDefinition: checkClassField,
     };
+
+    function checkClassField(node) {
+      if (node.static || node.computed) return;
+
+      let { key, value, decorators } = node;
+      if (key.type !== 'Identifier' || key.name.endsWith('Task')) return;
+
+      // Native class fields: `name = task(...)`.
+      if (value && hasTaskCallExpression(value)) {
+        context.report({
+          node: node.key,
+          message: 'Task names should end with `Task`',
+        });
+        return;
+      }
+
+      if (value !== null) return;
+      if (!decorators) return;
+
+      for (let decorator of node.decorators) {
+        if (hasTaskCallExpression(decorator.expression)) {
+          context.report({
+            node: node.key,
+            message: 'Task names should end with `Task`',
+          });
+        }
+      }
+    }
   },
 };
